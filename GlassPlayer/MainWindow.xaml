@@ -1,7 +1,6 @@
 <Window x:Class="GlassPlayer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:local="clr-namespace:GlassPlayer"
         Title="Sintonía" Width="1020" Height="660" MinWidth="860" MinHeight="580"
         WindowStyle="None" Background="Transparent" Foreground="White"
@@ -58,6 +57,13 @@
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect BlurRadius="40" ShadowDepth="10" Direction="270" Opacity=".28"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ArtworkFrame" TargetType="Border">
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity=".4"/>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -440,13 +446,10 @@
                                           Fill="{DynamicResource AccentForeground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Width="212" Height="212" CornerRadius="24" HorizontalAlignment="Center">
+                            <Border x:Name="CoverArt" Style="{StaticResource ArtworkFrame}" Width="212" Height="212" CornerRadius="24" HorizontalAlignment="Center">
                                 <Border.Background>
                                     <ImageBrush x:Name="ArtBrush" Stretch="Uniform"/>
                                 </Border.Background>
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity=".4"/>
-                                </Border.Effect>
                             </Border>
                             <local:CatCompanion x:Name="PlayerCat" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
                         </Grid>
@@ -511,6 +514,25 @@
                                 <Button x:Name="SpotifyAction" Grid.Column="2" Style="{StaticResource Action}" Content="Conectar" VerticalAlignment="Center" Click="SpotifyAction_Click"/>
                             </Grid>
                         </Border>
+                        <TextBlock Style="{StaticResource Section}" Text="Rendimiento"/>
+                        <Grid Margin="0,6,0,0">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,62,0">
+                                <TextBlock Text="Modo de juego" FontSize="14"/>
+                                <TextBlock Text="Reduce efectos y actualiza menos la interfaz en segundo plano." FontSize="12" Opacity=".68" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleButton x:Name="GameModeToggle" Tag="GameMode" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Modo de juego" Click="Setting_Click"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Section}" Text="Salida de audio"/>
+                        <Grid Margin="0,4,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="OutputChoice" VerticalAlignment="Center" AutomationProperties.Name="Salida de audio"/>
+                            <Button x:Name="RefreshDevices" Grid.Column="1" Style="{StaticResource Action}" Content="Actualizar" Margin="8,0,0,0" AutomationProperties.Name="Actualizar dispositivos de Spotify Connect" Click="RefreshDevices_Click"/>
+                        </Grid>
+                        <Button x:Name="ApplyOutput" Style="{StaticResource Action}" Content="Usar esta salida" HorizontalAlignment="Left" Click="ApplyOutput_Click"/>
+                        <TextBlock x:Name="OutputNotice" Margin="0,6,0,0" FontSize="12" Opacity=".78" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         <Grid Margin="0,14,0,4">
                             <TextBlock Text="Apariencia" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <Button Style="{StaticResource Action}" Content="Restablecer" AutomationProperties.Name="Restablecer apariencia" HorizontalAlignment="Right" Click="ResetAppearance_Click"/>
@@ -592,6 +614,6 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-        <wv2:WebView2 x:Name="Web" Width="2" Height="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+        <Grid x:Name="WebHost" Width="2" Height="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
     </Grid>
 </Window>

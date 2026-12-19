@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Windows.Controls;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -8,21 +9,31 @@ namespace GlassPlayer;
 record WebState(bool Paused, int Position, int Duration, string? Uri, DateTime At);
 
 // Adaptado del reproductor WebView2 de GlassPlayer.
-class WebPlayer(WebView2 view, Spotify spotify)
+class WebPlayer : IDisposable
 {
     const string PlayerUrl = "https://sintonia.local/player.html";
+    readonly Grid host;
+    readonly Spotify spotify;
+    readonly WebView2 view = new() { Width = 2, Height = 2, Focusable = false, IsHitTestVisible = false };
     TaskCompletionSource<string?> ready = NewReady();
-    bool started;
+    bool started, disposed;
     WebState? last;
 
     public string? DeviceId { get; private set; }
     public string? Error { get; private set; }
 
+    public WebPlayer(Grid host, Spotify spotify)
+    {
+        this.host = host;
+        this.spotify = spotify;
+        host.Children.Add(view);
+    }
+
     static TaskCompletionSource<string?> NewReady() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     async Task StartAsync()
     {
-        if (started) return;
+        if (started || disposed) return;
         started = true;
         try
         {
@@ -34,7 +45,9 @@ class WebPlayer(WebView2 view, Spotify spotify)
                 File.WriteAllText(Path.Combine(site, "player.html"), Html);
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(root, "webview"),
                     new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required"));
+                if (disposed) return;
                 await view.EnsureCoreWebView2Async(environment);
+                if (disposed) return;
                 var core = view.CoreWebView2 ?? throw new InvalidOperationException("WebView2 no está disponible.");
                 core.SetVirtualHostNameToFolderMapping("sintonia.local", site, CoreWebView2HostResourceAccessKind.Deny);
                 core.NavigationStarting += (_, args) => args.Cancel = args.Uri is not (PlayerUrl or "about:blank");
@@ -45,6 +58,7 @@ class WebPlayer(WebView2 view, Spotify spotify)
         }
         catch (Exception error)
         {
+            if (disposed) return;
             Error = $"No se pudo iniciar Microsoft Edge WebView2. {error.Message}";
             ready.TrySetResult(null);
         }
@@ -55,6 +69,7 @@ class WebPlayer(WebView2 view, Spotify spotify)
         if (DeviceId is { } device && Error is null) return device;
         if (ready.Task.IsCompleted) Reset();
         await StartAsync();
+        if (disposed) return null;
         try { return await ready.Task.WaitAsync(timeout); }
         catch (TimeoutException)
         {
@@ -64,7 +79,7 @@ class WebPlayer(WebView2 view, Spotify spotify)
         }
     }
 
-    public void Reset()
+    void Reset()
     {
         ready.TrySetResult(null);
         ready = NewReady();
@@ -74,9 +89,19 @@ class WebPlayer(WebView2 view, Spotify spotify)
         view.CoreWebView2?.Navigate("about:blank");
     }
 
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        ready.TrySetResult(null);
+        if (view.CoreWebView2 is { } core) core.WebMessageReceived -= OnMessage;
+        host.Children.Remove(view);
+        view.Dispose();
+    }
+
     async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (e.Source != PlayerUrl || !started) return;
+        if (e.Source != PlayerUrl || !started || disposed) return;
         var currentReady = ready;
         try
         {
@@ -86,7 +111,7 @@ class WebPlayer(WebView2 view, Spotify spotify)
             {
                 case "need_token":
                     var token = await spotify.GetTokenAsync();
-                    if (ready == currentReady && view.CoreWebView2?.Source == PlayerUrl)
+                    if (!disposed && ready == currentReady && view.CoreWebView2?.Source == PlayerUrl)
                         view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { token }));
                     break;
                 case "ready":

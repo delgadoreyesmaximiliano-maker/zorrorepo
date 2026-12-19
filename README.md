@@ -21,6 +21,12 @@ Abre **Ajustes → Apariencia** para elegir un tema, un color de acento o el lad
 
 Prueba **Sakura** o **Matcha** para una paleta pastel. En **Gatito** puedes elegir a Miga o Nori y acariciarlos con un clic junto a la portada. También puedes ocultar al gatito o mantenerlo quieto con **Animar al gatito**.
 
+### Jugar mientras escuchas música
+
+- Activa **Ajustes → Rendimiento → Modo de juego** para quitar el acrílico, las sombras y el fondo difuminado, pausar las animaciones del gatito y espaciar la actualización de los controles. Al minimizar Sintonía, se suspenden las actualizaciones de progreso. El audio sigue reproduciéndose.
+- Para que el teléfono o altavoz se encargue del audio, abre Spotify allí y ve a **Ajustes → Salida de audio → Actualizar**. Elige ese dispositivo y pulsa **Usar esta salida**. Sintonía lo controla con Spotify Connect y libera su reproductor WebView2 cuando cambia a otra salida.
+- **Esta PC (integrado)** reproduce en tus auriculares o altavoces de Windows mediante el SDK de Spotify y WebView2. Puedes combinar esa salida con el modo de juego.
+
 ### Compilar
 
 Con el SDK de .NET 8, ejecuta este comando desde la raíz del repo.

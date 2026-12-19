@@ -46,7 +46,7 @@ public partial class MainWindow
     void ApplyTheme()
     {
         var palette = Palettes[settings.Theme];
-        Resources["WindowTint"] = new SolidColorBrush(Argb(palette.Window));
+        ApplyWindowTint();
         Resources["SettingsSurface"] = new SolidColorBrush(Argb(palette.Panel));
         TopGlow.Fill = RadialGlow(Argb(palette.TopGlow));
         BottomGlow.Fill = RadialGlow(Argb(palette.BottomGlow));
@@ -76,16 +76,18 @@ public partial class MainWindow
 
     void ApplyArtworkBackground()
     {
-        Glow.Source = settings.AmbientGlow ? ArtBrush.ImageSource : null;
-        Glow.Opacity = settings.AmbientGlow ? .6 : 0;
+        bool showArtwork = settings.AmbientGlow && !settings.GameMode;
+        Glow.Source = showArtwork ? ArtBrush.ImageSource : null;
+        Glow.Opacity = showArtwork ? .6 : 0;
+        Glow.Visibility = showArtwork ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void ApplyCat()
     {
         bool showCat = settings.Cat != "off";
         PlayerCat.Visibility = showCat ? Visibility.Visible : Visibility.Collapsed;
-        CatMotionToggle.IsEnabled = showCat;
-        PlayerCat.SetOptions(settings.Cat == "nori", settings.AnimateCat);
+        CatMotionToggle.IsEnabled = showCat && !settings.GameMode;
+        PlayerCat.SetOptions(settings.Cat == "nori", settings.AnimateCat && !settings.GameMode);
     }
 
     void ThemeChoice_SelectionChanged(object sender, SelectionChangedEventArgs e)

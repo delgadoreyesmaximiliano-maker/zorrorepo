@@ -31,11 +31,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        spotify.Web = new WebPlayer(Web, spotify);
         AutoplayToggle.IsChecked = settings.Autoplay;
         LaunchToggle.IsChecked = settings.LaunchSpotify;
         VolumeToggle.IsChecked = settings.RememberVolume;
+        GameModeToggle.IsChecked = settings.GameMode;
         InitializeAppearance();
+        ApplyGameMode();
+        PopulateOutputs([]);
         if (settings.RememberVolume) Volume.Value = settings.Volume;
 
         RenderAccount();
@@ -43,12 +45,13 @@ public partial class MainWindow : Window
         seekDebounce.Tick += async (_, _) =>
         {
             seekDebounce.Stop();
-            if (hasPlayback) await RunCommandAsync(() => spotify.SeekAsync((int)(Seek.Value * 1000)));
+            if (hasPlayback && !starting && !connecting) await RunCommandAsync(() => spotify.SeekAsync((int)(Seek.Value * 1000)));
         };
         volumeDebounce.Tick += async (_, _) =>
         {
             volumeDebounce.Stop();
-            if (hasPlayback) await RunCommandAsync(() => spotify.VolumeAsync((int)(Volume.Value * 100)));
+            if (hasPlayback && !starting && !connecting && spotify.SupportsVolume)
+                await RunCommandAsync(() => spotify.VolumeAsync((int)(Volume.Value * 100)));
         };
         timer.Tick += (_, _) => PollPlayback();
     }
@@ -58,10 +61,29 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
         if (HwndSource.FromHwnd(hwnd)?.CompositionTarget is { } target) target.BackgroundColor = Colors.Transparent;
-        int dark = 1, round = 2, acrylic = 3;
+        int dark = 1, round = 2;
         DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
         DwmSetWindowAttribute(hwnd, 33, ref round, 4);
-        DwmSetWindowAttribute(hwnd, 38, ref acrylic, 4);
+        ApplyBackdrop(hwnd);
+    }
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        UpdatePlaybackTimer();
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+        UpdatePlaybackTimer();
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        UpdatePlaybackTimer();
+        if (CanRefreshPlayback) PollPlayback();
     }
 
     protected override void OnClosed(EventArgs e)
@@ -72,7 +94,7 @@ public partial class MainWindow : Window
         volumeDebounce.Stop();
         settings.Volume = Volume.Value;
         settings.Save();
-        Web.Dispose();
+        ReleaseLocalPlayer();
         base.OnClosed(e);
     }
 
@@ -85,15 +107,15 @@ public partial class MainWindow : Window
 
     async void PollPlayback()
     {
-        if (polling || starting || connecting || !hasPlayback) return;
-        if (!spotify.UsesIntegratedPlayer && (DateTime.UtcNow - lastPoll).TotalSeconds < 1.5) return;
+        if (polling || starting || connecting || !CanRefreshPlayback) return;
+        if (!spotify.UsesIntegratedPlayer && (DateTime.UtcNow - lastPoll).TotalMilliseconds < Math.Max(1500, timer.Interval.TotalMilliseconds)) return;
         polling = true;
         int version = playbackVersion;
         lastPoll = DateTime.UtcNow;
         try
         {
             var state = await spotify.StateAsync();
-            if (closed || connecting || starting || !hasPlayback || version != playbackVersion) return;
+            if (!CanRefreshPlayback || connecting || starting || version != playbackVersion) return;
             if (state is not { } current)
             {
                 SetPlaying(false);
@@ -121,7 +143,7 @@ public partial class MainWindow : Window
                     track = await spotify.TrackAsync(uri);
                     if (!closed && version == playbackVersion && track is not null) queue[uri] = track;
                 }
-                if (!closed && !connecting && !starting && hasPlayback && version == playbackVersion) ShowTrack(track);
+                if (CanRefreshPlayback && !connecting && !starting && version == playbackVersion) ShowTrack(track);
             }
         }
         catch (Exception error) when (!closed) { Status.Text = error.Message; }
@@ -230,24 +252,33 @@ public partial class MainWindow : Window
         if (starting || connecting || libraryBusy) return;
         starting = true;
         playbackVersion++;
+        SetOutputControlsEnabled();
         Status.Text = "Conectando el reproductor…";
         try
         {
-            var device = await spotify.PlayAsync(context, settings.LaunchSpotify);
+            if (selectedOutput is null) PrepareLocalPlayer();
+            var device = await spotify.PlayAsync(context, settings.LaunchSpotify, selectedOutput);
             if (closed) return;
             queue.Clear();
             foreach (var track in tracks) queue[track.Uri] = track;
             ShowTrack(tracks.FirstOrDefault());
             displayedUri = nowPlaying?.Uri;
             hasPlayback = true;
+            Volume.IsEnabled = spotify.SupportsVolume;
             SetPlaying(true);
             Status.Text = $"Reproduciendo en {device}";
-            await RunCommandAsync(() => spotify.VolumeAsync((int)(Volume.Value * 100)));
-            timer.Start();
+            if (selectedOutput is null && spotify.SupportsVolume)
+                await RunCommandAsync(() => spotify.VolumeAsync((int)(Volume.Value * 100)));
+            UpdatePlaybackTimer();
         }
         catch (Exception error) when (!closed) { Status.Text = error.Message; }
         catch when (closed) { }
-        finally { starting = false; }
+        finally
+        {
+            starting = false;
+            if (!spotify.UsesIntegratedPlayer) ReleaseLocalPlayer();
+            if (!closed) SetOutputControlsEnabled();
+        }
     }
 
     async void PlaySelection_Click(object sender, RoutedEventArgs e)
@@ -308,7 +339,7 @@ public partial class MainWindow : Window
 
     void Volume_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (hasPlayback)
+        if (!updating && hasPlayback && spotify.SupportsVolume)
         {
             volumeDebounce.Stop();
             volumeDebounce.Start();
@@ -323,13 +354,15 @@ public partial class MainWindow : Window
             : spotify.SignedIn ? "Cuenta conectada." : "Inicia sesión en el navegador con tu cuenta Premium.";
         SpotifyAction.Content = spotify.SignedIn ? "Desconectar" : "Conectar";
         SpotifyAction.IsEnabled = spotify.Enabled && !connecting;
+        SetOutputControlsEnabled();
     }
 
     async void SpotifyAction_Click(object sender, RoutedEventArgs e)
     {
-        if (connecting || starting || libraryBusy) return;
+        if (connecting || starting || libraryBusy || loadingDevices) return;
         connecting = true;
         SpotifyAction.IsEnabled = false;
+        SetOutputControlsEnabled();
         string? error = null;
         try
         {
@@ -337,7 +370,10 @@ public partial class MainWindow : Window
             {
                 if (hasPlayback) await RunCommandAsync(spotify.PauseAsync);
                 await spotify.SignOutAsync();
-                spotify.Web!.Reset();
+                ReleaseLocalPlayer();
+                selectedOutput = null;
+                PopulateOutputs([]);
+                Volume.IsEnabled = true;
                 timer.Stop();
                 playbackVersion++;
                 displayedUri = null;
@@ -395,6 +431,7 @@ public partial class MainWindow : Window
             case "Glow": settings.AmbientGlow = value; ApplyArtworkBackground(); break;
             case "LibrarySide": settings.LibraryOnRight = value; ApplyLayout(); break;
             case "CatMotion": settings.AnimateCat = value; ApplyCat(); break;
+            case "GameMode": settings.GameMode = value; ApplyGameMode(); break;
         }
         settings.Save();
     }

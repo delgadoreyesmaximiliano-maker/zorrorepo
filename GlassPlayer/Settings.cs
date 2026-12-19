@@ -16,6 +16,7 @@ class AppSettings
     public bool LibraryOnRight { get; set; }
     public string Cat { get; set; } = "miga";
     public bool AnimateCat { get; set; } = true;
+    public bool GameMode { get; set; }
 
     static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sintonia", "settings.json");
 

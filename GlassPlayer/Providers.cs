@@ -17,6 +17,8 @@ public record Track(string Id, string Title, string Artist, string? Art, string 
 
 public record Playlist(string Id, string Title, string Uri);
 
+record SpotifyDevice(string Id, string Name, string Type, bool Active, bool SupportsVolume, int? Volume);
+
 static class Config
 {
     public static string? ClientId()
@@ -42,7 +44,8 @@ class Spotify
     const string Redirect = "http://127.0.0.1:5543/callback";
     const string Scopes = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read";
     const string Api = "https://api.spotify.com";
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    static readonly HttpClient DefaultHttp = new() { Timeout = TimeSpan.FromSeconds(20) };
+    readonly HttpClient http;
     readonly string? id = Config.ClientId();
     readonly SemaphoreSlim sessionLock = new(1);
     readonly string tokenFile;
@@ -50,15 +53,18 @@ class Spotify
     DateTime expires;
     string? deviceId;
     bool useWeb;
+    bool supportsVolume = true;
 
-    public Spotify()
+    public Spotify(HttpClient? http = null)
     {
+        this.http = http ?? DefaultHttp;
         tokenFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sintonia",
             $"spotify-{(id is not null && id.All(char.IsAsciiLetterOrDigit) ? id : "sin-configurar")}.bin");
     }
 
     public WebPlayer? Web { get; set; }
     public bool UsesIntegratedPlayer => useWeb;
+    public bool SupportsVolume => supportsVolume;
     public bool Enabled => id is not null && id.All(char.IsAsciiLetterOrDigit);
     public bool SignedIn => Enabled && (refresh is not null || File.Exists(tokenFile));
 
@@ -96,7 +102,7 @@ class Spotify
     {
         form["client_id"] = id!;
         using var body = new FormUrlEncodedContent(form);
-        using var response = await Http.PostAsync("https://accounts.spotify.com/api/token", body);
+        using var response = await http.PostAsync("https://accounts.spotify.com/api/token", body);
         if (response.StatusCode == HttpStatusCode.BadRequest) return false;
         if (!response.IsSuccessStatusCode) throw Failure(response);
 
@@ -174,6 +180,7 @@ class Spotify
             File.Delete(tokenFile);
             access = refresh = deviceId = null;
             useWeb = false;
+            supportsVolume = true;
         }
         finally { sessionLock.Release(); }
     }
@@ -196,7 +203,7 @@ class Spotify
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await GetTokenAsync());
         if (body is not null)
             request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-        return await Http.SendAsync(request);
+        return await http.SendAsync(request);
     }
 
     async Task<JsonElement> ReadAsync(string path)
@@ -267,8 +274,28 @@ class Spotify
         return ParseTrack(await ReadAsync($"/v1/tracks/{Uri.EscapeDataString(id)}"));
     }
 
-    public async Task<string> PlayAsync(object context, bool allowDesktop)
+    public async Task<List<SpotifyDevice>> AvailableDevicesAsync()
     {
+        var data = await ReadAsync("/v1/me/player/devices");
+        List<SpotifyDevice> devices = [];
+        foreach (var item in data.GetProperty("devices").EnumerateArray())
+        {
+            if (Text(item, "id") is not { Length: > 0 } found || found == Web?.DeviceId ||
+                (item.TryGetProperty("is_restricted", out var restricted) && restricted.ValueKind == JsonValueKind.True)) continue;
+
+            var active = item.TryGetProperty("is_active", out var isActive) && isActive.ValueKind == JsonValueKind.True;
+            var supportsVolume = !item.TryGetProperty("supports_volume", out var supported) || supported.ValueKind != JsonValueKind.False;
+            int? volume = item.TryGetProperty("volume_percent", out var level) && level.ValueKind == JsonValueKind.Number &&
+                level.TryGetInt32(out var parsedVolume) ? parsedVolume : null;
+            devices.Add(new(found, Text(item, "name") ?? "Spotify Connect", Text(item, "type") ?? "", active, supportsVolume, volume));
+        }
+        return devices;
+    }
+
+    public async Task<string> PlayAsync(object context, bool allowDesktop, SpotifyDevice? output)
+    {
+        if (output is not null) return await PlayOnConnectAsync(output, context);
+
         if (Web is not null)
         {
             var local = await Web.WaitReadyAsync(TimeSpan.FromSeconds(10));
@@ -279,8 +306,7 @@ class Spotify
                     using var response = await SendAsync(HttpMethod.Put, $"/v1/me/player/play?device_id={Uri.EscapeDataString(local)}", context);
                     if (response.IsSuccessStatusCode)
                     {
-                        deviceId = local;
-                        useWeb = true;
+                        SetDevice(local, integrated: true, volumeSupported: true);
                         return "Sintonía";
                     }
                     if (response.StatusCode != HttpStatusCode.NotFound) throw Failure(response);
@@ -292,18 +318,38 @@ class Spotify
         if (!allowDesktop)
             throw new InvalidOperationException(Web?.Error ?? "El reproductor integrado no está disponible. Revisa WebView2 o activa Spotify de escritorio en Ajustes.");
 
-        var devices = (await ReadAsync("/v1/me/player/devices")).GetProperty("devices").EnumerateArray();
-        var desktop = devices.FirstOrDefault(d => Text(d, "type") == "Computer" &&
-            d.TryGetProperty("is_active", out var active) && active.ValueKind == JsonValueKind.True &&
-            Text(d, "id") is { } found && found != Web?.DeviceId);
-        if (Text(desktop, "id") is not { } desktopId)
+        var desktop = (await AvailableDevicesAsync()).FirstOrDefault(device => device.Type == "Computer" && device.Active);
+        if (desktop is null)
             throw new InvalidOperationException("Abre Spotify de escritorio y reproduce una canción para activar ese dispositivo.");
-        using var remote = await SendAsync(HttpMethod.Put, $"/v1/me/player/play?device_id={Uri.EscapeDataString(desktopId)}", context);
-        if (!remote.IsSuccessStatusCode) throw Failure(remote);
+        return await PlayOnConnectAsync(desktop, context);
+    }
 
-        deviceId = desktopId;
-        useWeb = false;
-        return Text(desktop, "name") ?? "Spotify";
+    async Task<string> PlayOnConnectAsync(SpotifyDevice device, object context)
+    {
+        using var response = await SendAsync(HttpMethod.Put, $"/v1/me/player/play?device_id={Uri.EscapeDataString(device.Id)}", context);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            throw new InvalidOperationException("Spotify no encuentra esa salida. Abre Spotify en el dispositivo y actualiza la lista en Ajustes.");
+        if (!response.IsSuccessStatusCode) throw Failure(response);
+
+        SetDevice(device.Id, integrated: false, volumeSupported: device.SupportsVolume);
+        return device.Name;
+    }
+
+    public async Task TransferAsync(SpotifyDevice? output, bool play)
+    {
+        var target = output?.Id ?? (Web is not null ? await Web.WaitReadyAsync(TimeSpan.FromSeconds(10)) : null);
+        if (target is null) throw new InvalidOperationException(Web?.Error ?? "El reproductor integrado no está disponible.");
+
+        using var response = await SendAsync(HttpMethod.Put, "/v1/me/player", new { device_ids = new[] { target }, play });
+        if (!response.IsSuccessStatusCode) throw Failure(response);
+        SetDevice(target, integrated: output is null, volumeSupported: output?.SupportsVolume ?? true);
+    }
+
+    void SetDevice(string id, bool integrated, bool volumeSupported)
+    {
+        deviceId = id;
+        useWeb = integrated;
+        supportsVolume = volumeSupported;
     }
 
     Task CommandAsync(string path, string sdk, HttpMethod? method = null, object? body = null)
