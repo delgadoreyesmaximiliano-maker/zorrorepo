@@ -19,6 +19,8 @@ Spotify puede limitar el acceso a los elementos de playlists que no te pertenece
 
 Abre **Ajustes → Apariencia** para elegir un tema, un color de acento o el lado de la biblioteca. Puedes usar las muestras de color, escribir un valor como `#B4A5FF` o dejar que el tema elija el color. La app guarda estas preferencias al cambiarlas. **Restablecer** recupera la apariencia original.
 
+Prueba **Sakura** o **Matcha** para una paleta pastel. En **Gatito** puedes elegir a Miga o Nori y acariciarlos con un clic junto a la portada. También puedes ocultar al gatito o mantenerlo quieto con **Animar al gatito**.
+
 ### Compilar
 
 Con el SDK de .NET 8, ejecuta este comando desde la raíz del repo.

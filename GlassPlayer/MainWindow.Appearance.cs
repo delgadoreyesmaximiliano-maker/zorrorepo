@@ -18,16 +18,20 @@ public partial class MainWindow
         ["grafito"] = new(0xEB181B20, 0xF022252C, 0x785E6675, 0x755C6A7D, 0xFFC5CBD8),
         ["oceano"] = new(0xE40D202B, 0xF0142936, 0xAA2377A4, 0x90149082, 0xFF70DAFD),
         ["ciruela"] = new(0xE4231729, 0xF02B1B35, 0xA385469A, 0x905E354F, 0xFFF4A7D2),
+        ["sakura"] = new(0xE428182C, 0xF0312236, 0xAAB461A0, 0x896D64AC, 0xFFFFBBD5),
+        ["matcha"] = new(0xE4192222, 0xF0202C2C, 0xA66A9979, 0x89567985, 0xFFCBEBAD),
     };
 
     void InitializeAppearance()
     {
         if (settings.Theme is null || !Palettes.ContainsKey(settings.Theme)) settings.Theme = OriginalTheme;
         if (!TryAccentColor(settings.AccentColor, out _)) settings.AccentColor = null;
+        if (settings.Cat is not ("miga" or "nori" or "off")) settings.Cat = "miga";
 
         SyncAppearanceControls();
         ApplyTheme();
         ApplyLayout();
+        ApplyCat();
     }
 
     void SyncAppearanceControls()
@@ -35,6 +39,8 @@ public partial class MainWindow
         ThemeChoice.SelectedItem = ThemeChoice.Items.OfType<ComboBoxItem>().First(item => Equals(item.Tag, settings.Theme));
         LibrarySideToggle.IsChecked = settings.LibraryOnRight;
         GlowToggle.IsChecked = settings.AmbientGlow;
+        CatChoice.SelectedItem = CatChoice.Items.OfType<ComboBoxItem>().First(item => Equals(item.Tag, settings.Cat));
+        CatMotionToggle.IsChecked = settings.AnimateCat;
     }
 
     void ApplyTheme()
@@ -74,6 +80,14 @@ public partial class MainWindow
         Glow.Opacity = settings.AmbientGlow ? .6 : 0;
     }
 
+    void ApplyCat()
+    {
+        bool showCat = settings.Cat != "off";
+        PlayerCat.Visibility = showCat ? Visibility.Visible : Visibility.Collapsed;
+        CatMotionToggle.IsEnabled = showCat;
+        PlayerCat.SetOptions(settings.Cat == "nori", settings.AnimateCat);
+    }
+
     void ThemeChoice_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string theme } } || theme == settings.Theme) return;
@@ -85,6 +99,14 @@ public partial class MainWindow
     void AccentSwatch_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string hex }) SetAccent(hex);
+    }
+
+    void CatChoice_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string cat } } || cat == settings.Cat) return;
+        settings.Cat = cat;
+        ApplyCat();
+        settings.Save();
     }
 
     void ThemeAccent_Click(object sender, RoutedEventArgs e) => SetAccent(null);
@@ -117,10 +139,13 @@ public partial class MainWindow
         settings.AccentColor = null;
         settings.LibraryOnRight = false;
         settings.AmbientGlow = false;
+        settings.Cat = "miga";
+        settings.AnimateCat = true;
         SyncAppearanceControls();
         ApplyTheme();
         ApplyLayout();
         ApplyArtworkBackground();
+        ApplyCat();
         settings.Save();
     }
 

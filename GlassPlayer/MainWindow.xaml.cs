@@ -152,6 +152,7 @@ public partial class MainWindow : Window
             }
             catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException) { }
         }
+        EmptyArtwork.Visibility = ArtBrush.ImageSource is null ? Visibility.Visible : Visibility.Collapsed;
         ApplyArtworkBackground();
     }
 
@@ -393,6 +394,7 @@ public partial class MainWindow : Window
             case "Volume": settings.RememberVolume = value; break;
             case "Glow": settings.AmbientGlow = value; ApplyArtworkBackground(); break;
             case "LibrarySide": settings.LibraryOnRight = value; ApplyLayout(); break;
+            case "CatMotion": settings.AnimateCat = value; ApplyCat(); break;
         }
         settings.Save();
     }

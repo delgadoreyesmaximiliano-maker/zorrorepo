@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns:local="clr-namespace:GlassPlayer"
         Title="Sintonía" Width="1020" Height="660" MinWidth="860" MinHeight="580"
         WindowStyle="None" Background="Transparent" Foreground="White"
         FontFamily="Segoe UI Variable Display, Segoe UI" TextOptions.TextFormattingMode="Ideal">
@@ -426,17 +427,29 @@
 
                 <Border x:Name="PlayerPanel" Grid.Column="2" Style="{StaticResource Glass}" Padding="24,18">
                     <StackPanel VerticalAlignment="Center" MaxWidth="420">
-                        <Border x:Name="ArtBox" Width="212" Height="212" CornerRadius="24" Margin="0,0,0,16" RenderTransformOrigin=".5,.5">
-                            <Border.Background>
-                                <ImageBrush x:Name="ArtBrush" Stretch="Uniform"/>
-                            </Border.Background>
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity=".4"/>
-                            </Border.Effect>
-                            <Border.RenderTransform>
-                                <ScaleTransform x:Name="ArtScale" ScaleX="1" ScaleY="1"/>
-                            </Border.RenderTransform>
-                        </Border>
+                        <Grid Margin="0,0,0,16" HorizontalAlignment="Center" Width="384">
+                            <Border x:Name="EmptyArtwork" Width="212" Height="212" HorizontalAlignment="Center"
+                                    CornerRadius="24" Background="{DynamicResource AccentSelection}" IsHitTestVisible="False">
+                                <Grid>
+                                    <Ellipse Width="142" Height="142" Fill="#F235293F" Stroke="#69FFFFFF" StrokeThickness="1.5"/>
+                                    <Ellipse Width="125" Height="125" Stroke="#2FFFFFFF" StrokeThickness="1"/>
+                                    <Ellipse Width="110" Height="110" Stroke="#2FFFFFFF" StrokeThickness="1"/>
+                                    <Ellipse Width="94" Height="94" Stroke="#2FFFFFFF" StrokeThickness="1"/>
+                                    <Ellipse Width="57" Height="57" Fill="{DynamicResource AccentBrush}"/>
+                                    <Path Data="M14,0 Q15,11 28,14 Q15,17 14,28 Q13,17 0,14 Q13,11 14,0 Z"
+                                          Fill="{DynamicResource AccentForeground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <Border Width="212" Height="212" CornerRadius="24" HorizontalAlignment="Center">
+                                <Border.Background>
+                                    <ImageBrush x:Name="ArtBrush" Stretch="Uniform"/>
+                                </Border.Background>
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="50" ShadowDepth="14" Direction="270" Opacity=".4"/>
+                                </Border.Effect>
+                            </Border>
+                            <local:CatCompanion x:Name="PlayerCat" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                        </Grid>
                         <TextBlock x:Name="TitleText" Text="Elige qué escuchar" FontSize="26" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="ArtistText" Text="" FontSize="16" Opacity=".6" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,2,0,14"/>
                         <Slider x:Name="Seek" Style="{StaticResource Seek}" IsMoveToPointEnabled="True" Minimum="0" Maximum="1" ValueChanged="Seek_ValueChanged"/>
@@ -509,6 +522,8 @@
                                 <ComboBoxItem Tag="grafito" Content="Grafito"/>
                                 <ComboBoxItem Tag="oceano" Content="Océano"/>
                                 <ComboBoxItem Tag="ciruela" Content="Ciruela"/>
+                                <ComboBoxItem Tag="sakura" Content="Sakura"/>
+                                <ComboBoxItem Tag="matcha" Content="Matcha"/>
                             </ComboBox>
                         </Grid>
                         <TextBlock Text="Color de acento" Margin="0,12,0,7" FontSize="14"/>
@@ -536,6 +551,18 @@
                                 <TextBlock Text="Difumina la portada como fondo de la ventana." FontSize="12" Opacity=".68" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleButton x:Name="GlowToggle" Tag="Glow" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Fondo con la portada" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Margin="0,12,0,0">
+                            <TextBlock Text="Gatito" FontSize="14" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CatChoice" Width="143" HorizontalAlignment="Right" AutomationProperties.Name="Gatito" SelectionChanged="CatChoice_SelectionChanged">
+                                <ComboBoxItem Tag="miga" Content="Miga · crema"/>
+                                <ComboBoxItem Tag="nori" Content="Nori · gris"/>
+                                <ComboBoxItem Tag="off" Content="Sin gatito"/>
+                            </ComboBox>
+                        </Grid>
+                        <Grid Margin="0,10,0,4">
+                            <TextBlock Text="Animar al gatito" FontSize="14" VerticalAlignment="Center"/>
+                            <ToggleButton x:Name="CatMotionToggle" Tag="CatMotion" Style="{StaticResource Switch}" HorizontalAlignment="Right" AutomationProperties.Name="Animar al gatito" Click="Setting_Click"/>
                         </Grid>
 
                         <TextBlock Style="{StaticResource Section}" Text="Reproducción"/>

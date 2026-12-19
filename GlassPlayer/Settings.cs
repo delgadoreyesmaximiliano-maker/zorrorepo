@@ -14,6 +14,8 @@ class AppSettings
     public string Theme { get; set; } = "original";
     public string? AccentColor { get; set; }
     public bool LibraryOnRight { get; set; }
+    public string Cat { get; set; } = "miga";
+    public bool AnimateCat { get; set; } = true;
 
     static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sintonia", "settings.json");
 
