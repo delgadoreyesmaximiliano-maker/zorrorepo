@@ -11,6 +11,9 @@ class AppSettings
     public bool AmbientGlow { get; set; } = false;
     public bool RememberVolume { get; set; } = true;
     public double Volume { get; set; } = 0.8;
+    public string Theme { get; set; } = "original";
+    public string? AccentColor { get; set; }
+    public bool LibraryOnRight { get; set; }
 
     static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sintonia", "settings.json");
 

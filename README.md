@@ -15,6 +15,10 @@ Reproductor personal basado en GlassPlayer. Conecta una cuenta de Spotify Premiu
 
 Spotify puede limitar el acceso a los elementos de playlists que no te pertenecen. La opción **Reproducir** envía la playlist completa directamente a Spotify. Si la reproducción integrada falla, puedes habilitar la alternativa en **Ajustes** y activar primero Spotify de escritorio reproduciendo una canción allí.
 
+### Personalizar la interfaz
+
+Abre **Ajustes → Apariencia** para elegir un tema, un color de acento o el lado de la biblioteca. Puedes usar las muestras de color, escribir un valor como `#B4A5FF` o dejar que el tema elija el color. La app guarda estas preferencias al cambiarlas. **Restablecer** recupera la apariencia original.
+
 ### Compilar
 
 Con el SDK de .NET 8, ejecuta este comando desde la raíz del repo.

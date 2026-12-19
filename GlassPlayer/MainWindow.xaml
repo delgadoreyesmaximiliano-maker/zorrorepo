@@ -34,6 +34,11 @@
     </Window.Triggers>
 
     <Window.Resources>
+        <SolidColorBrush x:Key="WindowTint" Color="Transparent"/>
+        <SolidColorBrush x:Key="SettingsSurface" Color="#F01E1E28"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#B4A5FF"/>
+        <SolidColorBrush x:Key="AccentForeground" Color="Black"/>
+        <SolidColorBrush x:Key="AccentSelection" Color="#4CB4A5FF"/>
         <LinearGradientBrush x:Key="GlassFill" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#2CFFFFFF" Offset="0"/>
             <GradientStop Color="#0AFFFFFF" Offset="1"/>
@@ -58,20 +63,23 @@
 
         <Style x:Key="Round" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="999" Background="Transparent" RenderTransformOrigin=".5,.5">
+                        <Border x:Name="b" CornerRadius="999" Background="{TemplateBinding Background}" RenderTransformOrigin=".5,.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="sc"/>
                             </Border.RenderTransform>
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Grid>
+                                <Border x:Name="interaction" Background="Transparent" CornerRadius="999"/>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#26FFFFFF"/>
+                                <Setter TargetName="interaction" Property="Background" Value="#26FFFFFF"/>
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
@@ -90,7 +98,7 @@
                                 </Trigger.ExitActions>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#3DFFFFFF"/>
+                                <Setter TargetName="interaction" Property="Background" Value="#3DFFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -181,7 +189,7 @@
                                 <Setter TargetName="b" Property="Background" Value="#17FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#2EFFFFFF"/>
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSelection}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -206,7 +214,7 @@
                             <Border Height="5" CornerRadius="3" Background="#38FFFFFF"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Rail}" Background="White"/>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Rail}" Background="{DynamicResource AccentBrush}"/>
                                 </Track.DecreaseRepeatButton>
                                 <Track.Thumb>
                                     <Thumb>
@@ -264,7 +272,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Border x:Name="track" Width="48" Height="29" CornerRadius="15" Background="#3DFFFFFF">
-                            <Ellipse Width="23" Height="23" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
+                            <Ellipse x:Name="switchThumb" Width="23" Height="23" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
                                 <Ellipse.RenderTransform>
                                     <TranslateTransform x:Name="knob"/>
                                 </Ellipse.RenderTransform>
@@ -275,6 +283,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="switchThumb" Property="Fill" Value="{DynamicResource AccentForeground}"/>
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
@@ -283,7 +293,6 @@
                                                     <CubicEase EasingMode="EaseOut"/>
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <ColorAnimation Storyboard.TargetName="track" Storyboard.TargetProperty="Background.Color" To="#34C759" Duration="0:0:0.25"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
@@ -295,7 +304,6 @@
                                                     <CubicEase EasingMode="EaseOut"/>
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <ColorAnimation Storyboard.TargetName="track" Storyboard.TargetProperty="Background.Color" To="#3DFFFFFF" Duration="0:0:0.25"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -305,32 +313,32 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="AccentSwatch" TargetType="Button">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="swatch" Background="{TemplateBinding Background}" CornerRadius="14" BorderBrush="#59FFFFFF" BorderThickness="1"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="swatch" Property="BorderBrush" Value="White"/>
+                                <Setter TargetName="swatch" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
-        <Grid x:Name="Ambient" IsHitTestVisible="False">
-            <Ellipse Width="780" Height="780" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-320,-360,0,0">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#A05E5CE6" Offset="0"/>
-                        <GradientStop Color="#005E5CE6" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-                <Ellipse.RenderTransform>
-                    <TranslateTransform x:Name="Blob1T"/>
-                </Ellipse.RenderTransform>
-            </Ellipse>
-            <Ellipse Width="740" Height="740" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-300,-340">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#99FF375F" Offset="0"/>
-                        <GradientStop Color="#00FF375F" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-                <Ellipse.RenderTransform>
-                    <TranslateTransform x:Name="Blob2T"/>
-                </Ellipse.RenderTransform>
-            </Ellipse>
+        <Grid x:Name="Ambient" IsHitTestVisible="False" Background="{DynamicResource WindowTint}">
+            <Ellipse x:Name="TopGlow" Width="780" Height="780" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-320,-360,0,0"/>
+            <Ellipse x:Name="BottomGlow" Width="740" Height="740" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-300,-340"/>
             <Image x:Name="Glow" Stretch="UniformToFill" Opacity="0">
                 <Image.Effect>
                     <BlurEffect Radius="110"/>
@@ -357,12 +365,12 @@
 
             <Grid Grid.Row="1" Margin="16,0,16,16">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="350"/>
+                    <ColumnDefinition x:Name="LeftColumn" Width="350"/>
                     <ColumnDefinition Width="16"/>
-                    <ColumnDefinition/>
+                    <ColumnDefinition x:Name="RightColumn"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource Glass}" Padding="16">
+                <Border x:Name="LibraryPanel" Style="{StaticResource Glass}" Padding="16">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -416,7 +424,7 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource Glass}" Padding="24,18">
+                <Border x:Name="PlayerPanel" Grid.Column="2" Style="{StaticResource Glass}" Padding="24,18">
                     <StackPanel VerticalAlignment="Center" MaxWidth="420">
                         <Border x:Name="ArtBox" Width="212" Height="212" CornerRadius="24" Margin="0,0,0,16" RenderTransformOrigin=".5,.5">
                             <Border.Background>
@@ -438,7 +446,7 @@
                         </Grid>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <Button Style="{StaticResource Round}" Width="52" Height="52" FontSize="20" Content="&#xE892;" Click="Prev_Click"/>
-                            <Button x:Name="PlayBtn" Style="{StaticResource Round}" Width="68" Height="68" FontSize="28" Content="&#xE768;" Margin="14,0" Click="PlayPause_Click"/>
+                            <Button x:Name="PlayBtn" Style="{StaticResource Round}" Width="68" Height="68" FontSize="28" Content="&#xE768;" Margin="14,0" Click="PlayPause_Click" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentForeground}" AutomationProperties.Name="Reproducir o pausar"/>
                             <Button Style="{StaticResource Round}" Width="52" Height="52" FontSize="20" Content="&#xE893;" Click="Next_Click"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
@@ -454,8 +462,8 @@
             </Grid>
         </Grid>
         <Grid x:Name="Overlay" Margin="0,48,0,0" Visibility="Collapsed">
-            <Border x:Name="Dim" Background="#59000000" Opacity="0" MouseLeftButtonDown="Dim_Click"/>
-            <Border x:Name="Sheet" Style="{StaticResource Glass}" Background="#E01E1E28" Margin="16,0,16,16" Padding="32,26" Opacity="0" RenderTransformOrigin=".5,.5">
+            <Border x:Name="Dim" Background="#30000000" Opacity="0" MouseLeftButtonDown="Dim_Click"/>
+            <Border x:Name="Sheet" Style="{StaticResource Glass}" Background="{DynamicResource SettingsSurface}" HorizontalAlignment="Right" Width="404" Margin="16,0,16,16" Padding="22,20" Opacity="0" RenderTransformOrigin=".5,.5">
                 <Border.RenderTransform>
                     <ScaleTransform x:Name="SheetScale" ScaleX=".94" ScaleY=".94"/>
                 </Border.RenderTransform>
@@ -490,6 +498,46 @@
                                 <Button x:Name="SpotifyAction" Grid.Column="2" Style="{StaticResource Action}" Content="Conectar" VerticalAlignment="Center" Click="SpotifyAction_Click"/>
                             </Grid>
                         </Border>
+                        <Grid Margin="0,14,0,4">
+                            <TextBlock Text="Apariencia" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource Action}" Content="Restablecer" AutomationProperties.Name="Restablecer apariencia" HorizontalAlignment="Right" Click="ResetAppearance_Click"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <TextBlock Text="Tema" FontSize="14" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ThemeChoice" Width="143" HorizontalAlignment="Right" AutomationProperties.Name="Tema" SelectionChanged="ThemeChoice_SelectionChanged">
+                                <ComboBoxItem Tag="original" Content="Original"/>
+                                <ComboBoxItem Tag="grafito" Content="Grafito"/>
+                                <ComboBoxItem Tag="oceano" Content="Océano"/>
+                                <ComboBoxItem Tag="ciruela" Content="Ciruela"/>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock Text="Color de acento" Margin="0,12,0,7" FontSize="14"/>
+                        <WrapPanel>
+                            <Button Style="{StaticResource AccentSwatch}" Tag="#B4A5FF" ToolTip="Lavanda" Click="AccentSwatch_Click"/>
+                            <Button Style="{StaticResource AccentSwatch}" Tag="#70DAFD" ToolTip="Celeste" Click="AccentSwatch_Click"/>
+                            <Button Style="{StaticResource AccentSwatch}" Tag="#73DEAB" ToolTip="Menta" Click="AccentSwatch_Click"/>
+                            <Button Style="{StaticResource AccentSwatch}" Tag="#FDB588" ToolTip="Durazno" Click="AccentSwatch_Click"/>
+                            <Button Style="{StaticResource AccentSwatch}" Tag="#F4A7D2" ToolTip="Rosa" Click="AccentSwatch_Click"/>
+                            <Button Style="{StaticResource Action}" Content="Del tema" AutomationProperties.Name="Usar color de acento del tema" Click="ThemeAccent_Click"/>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Border Background="{DynamicResource AccentBrush}" BorderBrush="#66FFFFFF" BorderThickness="1" CornerRadius="6" Width="24" Height="24" Margin="0,0,8,0"/>
+                            <TextBox x:Name="AccentInput" Width="97" Padding="5,3" Foreground="White" Background="#2EFFFFFF" BorderBrush="#50FFFFFF" VerticalContentAlignment="Center" FontFamily="Consolas" AutomationProperties.Name="Color personalizado en hexadecimal" KeyDown="AccentInput_KeyDown"/>
+                            <Button Style="{StaticResource Action}" Content="Aplicar" Margin="8,0,0,0" AutomationProperties.Name="Aplicar color personalizado" Click="ApplyAccent_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AccentError" Text="Escribe un color como #B4A5FF." Foreground="#FFB6AD" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                        <Grid Margin="0,12,0,0">
+                            <TextBlock Text="Biblioteca a la derecha" FontSize="14" VerticalAlignment="Center"/>
+                            <ToggleButton x:Name="LibrarySideToggle" Tag="LibrarySide" Style="{StaticResource Switch}" HorizontalAlignment="Right" AutomationProperties.Name="Biblioteca a la derecha" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Margin="0,10,0,4">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,64,0">
+                                <TextBlock Text="Fondo con la portada" FontSize="14"/>
+                                <TextBlock Text="Difumina la portada como fondo de la ventana." FontSize="12" Opacity=".68" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleButton x:Name="GlowToggle" Tag="Glow" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Fondo con la portada" Click="Setting_Click"/>
+                        </Grid>
+
                         <TextBlock Style="{StaticResource Section}" Text="Reproducción"/>
                         <Grid Margin="0,6,0,0">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,64,0">
@@ -513,14 +561,6 @@
                             <ToggleButton x:Name="VolumeToggle" Tag="Volume" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Setting_Click"/>
                         </Grid>
 
-                        <TextBlock Style="{StaticResource Section}" Text="Apariencia"/>
-                        <Grid Margin="0,6,0,0">
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,64,0">
-                                <TextBlock Text="Fondo con la portada" FontSize="14"/>
-                                <TextBlock Text="Difumina la portada como fondo de la ventana." FontSize="12" Opacity=".55" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleButton x:Name="GlowToggle" Tag="Glow" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Setting_Click"/>
-                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

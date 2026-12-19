@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         AutoplayToggle.IsChecked = settings.Autoplay;
         LaunchToggle.IsChecked = settings.LaunchSpotify;
         VolumeToggle.IsChecked = settings.RememberVolume;
-        GlowToggle.IsChecked = settings.AmbientGlow;
+        InitializeAppearance();
         if (settings.RememberVolume) Volume.Value = settings.Volume;
 
         RenderAccount();
@@ -149,11 +149,10 @@ public partial class MainWindow : Window
                 cover.DecodePixelWidth = 360;
                 cover.EndInit();
                 ArtBrush.ImageSource = cover;
-                Glow.Source = settings.AmbientGlow ? cover : null;
             }
             catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException) { }
         }
-        Glow.Opacity = settings.AmbientGlow ? .6 : 0;
+        ApplyArtworkBackground();
     }
 
     void SetPlaying(bool active)
@@ -392,7 +391,8 @@ public partial class MainWindow : Window
             case "Autoplay": settings.Autoplay = value; break;
             case "Launch": settings.LaunchSpotify = value; break;
             case "Volume": settings.RememberVolume = value; break;
-            case "Glow": settings.AmbientGlow = value; ShowTrack(nowPlaying); break;
+            case "Glow": settings.AmbientGlow = value; ApplyArtworkBackground(); break;
+            case "LibrarySide": settings.LibraryOnRight = value; ApplyLayout(); break;
         }
         settings.Save();
     }
